@@ -1,0 +1,409 @@
+@import "tailwindcss";
+
+/*
+ * "Clean desk, real paper" design tokens (docs/design/design-system.md).
+ * The page is calm and architectural: warm paper, hairlines, one deep colour.
+ * Only the evidence objects (rumour notes, stamps, tickets, the brief) are
+ * physical. Components use these tokens, never raw hex. Light is the default;
+ * dark is opt-in from the toggle.
+ *
+ * The new names (bg, surface, line, ink-2, accent ...) are the source; the
+ * older names (ground, panel, ink-muted, amber, verified ...) point at them so
+ * every existing page re-themes without being touched.
+ */
+@theme static {
+  --color-bg: #f4f1ea; /* warm paper, the page */
+  --color-bg-alt: #ece7dc; /* alternate sections; there are no dark sections */
+  --color-surface: #fffdf8; /* cards, forms, tickets */
+  --color-line: rgb(28 27 25 / 0.12); /* hairlines */
+  --color-guide: rgb(28 27 25 / 0.06); /* the 12-column guides */
+  --color-ink: #191816;
+  --color-ink-2: #6b665c;
+  --color-accent: #7a1f2b; /* deep oxblood: CTAs, links, active states. The only strong colour. */
+  --color-accent-hover: color-mix(in oklab, var(--color-accent), black 8%);
+  --color-on-accent: #fffdf8;
+  --color-ok: #2e6b4a;
+  --color-mixed: #b7771c;
+  --color-no: #b3261e;
+
+  /* Physical objects keep their real colours in both themes. */
+  --color-sticky: #ffe27a;
+  --color-kraft: #d9b98c;
+  --color-object-ink: #191816;
+  --color-object-ink-2: #4b473f;
+  --color-object-paper: #fffdf8; /* letters on a stamp */
+  --color-object-accent: #7a1f2b; /* links on a note */
+  --color-stamp-ok: #2e6b4a;
+  --color-stamp-mixed: #b7771c;
+  --color-stamp-no: #b3261e;
+  --color-stamp-none: #6b665c;
+
+  --color-ground: var(--color-bg);
+  --color-panel: var(--color-surface);
+  --color-panel-2: var(--color-bg-alt);
+  --color-ink-muted: var(--color-ink-2);
+  --color-ink-dim: var(--color-ink-2);
+  --color-paper-ink: var(--color-ink);
+  --color-amber: var(--color-accent); /* old name for the accent fill */
+  --color-accent-ink: var(--color-accent); /* accent as text or focus ring */
+  --color-verified: var(--color-ok);
+  --color-rumour: var(--color-no);
+
+  --radius-card: 4px;
+  --radius-bar: 6px;
+
+  /* A sheet resting on the desk: contact shadow plus a soft drop. Objects only. */
+  --shadow-object: 0 1px 1px rgb(0 0 0 / 0.08), 0 12px 28px -14px rgb(0 0 0 / 0.25);
+  /* Everything else is flat; this is barely a lift. */
+  --shadow-card: 0 1px 2px rgb(25 24 22 / 0.06);
+  --shadow-pill: var(--shadow-card);
+  --shadow-bar: var(--shadow-card);
+
+  --ease-out-3: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --nav-h: 64px;
+  --nav-h-md: 72px;
+}
+
+/*
+ * Dark, opt-in only. <html data-theme="dark"> is set by the script in
+ * app/layout.tsx (only when the visitor chose it) and by ThemeToggle.
+ * The paper objects stay paper: they read as notes on a dark desk.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #161513;
+  --color-bg-alt: #1d1c19;
+  --color-surface: #23221f;
+  --color-line: rgb(236 231 220 / 0.12);
+  --color-guide: rgb(236 231 220 / 0.05);
+  --color-ink: #ece7dc;
+  --color-ink-2: #a9a397;
+  --color-accent: #e08a95;
+  --color-accent-hover: color-mix(in oklab, var(--color-accent), white 10%);
+  --color-on-accent: #161513;
+  --color-ok: #6fbf95;
+  --color-mixed: #e0a446;
+  --color-no: #ef7b70;
+  --shadow-object: 0 1px 1px rgb(0 0 0 / 0.4), 0 12px 28px -14px rgb(0 0 0 / 0.8);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+/* `light:` variant, e.g. light:hidden, for the rare spot that differs per theme. */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+/*
+ * The one entrance for inner pages: a short rise, once, on load. It starts at
+ * near-zero (not zero) opacity so the browser still counts the content as
+ * painted for LCP. Applied with motion-safe:, so reduced motion shows it still.
+ */
+@theme {
+  --animate-rise: rise 0.45s var(--ease-out-3) both;
+  @keyframes rise {
+    from {
+      opacity: 0.01;
+      transform: translateY(10px);
+    }
+  }
+}
+
+/* Hero headline: each line slides up out of its own mask (expo.out, 80ms stagger via --d). */
+@keyframes line-up {
+  from {
+    transform: translateY(105%);
+  }
+}
+@utility line-up {
+  animation: line-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both;
+}
+
+/*
+ * Hero entrance, once, about 1.2s in all: meta fades, headline lines rise
+ * (line-up), the strike draws at 0.6s, the search slides up, notes drop onto
+ * the desk. Stagger with --d. Used with motion-safe:, so reduced motion shows
+ * the final state.
+ */
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hero-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes desk-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-40px) rotate(5deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(3px) rotate(-0.6deg);
+  }
+}
+@keyframes strike-draw {
+  from {
+    stroke-dashoffset: 1.1;
+  }
+}
+@utility hero-fade {
+  animation: hero-fade 0.4s ease-out var(--d, 0s) both;
+}
+@utility hero-up {
+  animation: hero-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both;
+}
+@utility desk-drop {
+  animation: desk-drop 0.45s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both;
+}
+@utility strike-draw {
+  animation: strike-draw 0.4s cubic-bezier(0.65, 0, 0.35, 1) 0.6s both;
+}
+
+/* The hero's drive strip: the list is rendered twice, so moving it by -50% loops seamlessly. */
+@theme {
+  --animate-ticker: ticker 60s linear infinite;
+  @keyframes ticker {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+/* Underline on hover, no animation. Uses ::before so it can sit beside hit-44's ::after. */
+@utility link-draw {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0;
+  }
+  &:hover::before,
+  &:focus-visible::before,
+  :where(.group:hover, .group:focus-visible) &::before {
+    opacity: 1;
+  }
+}
+
+/* 12-column hairline guides (4 on phones), drawn through the middle of each gutter. See <Guides> on the home page. */
+@utility guides {
+  background-image: linear-gradient(to right, var(--color-guide) 1px, transparent 1px);
+  background-size: calc(100% / 4) 100%;
+  border-right: 1px solid var(--color-guide);
+  @media (width >= 48rem) {
+    background-size: calc(100% / 12) 100%;
+  }
+}
+
+/* Real paper for the physical objects: a fibre image (public/textures/paper-fibre.png) over the sheet's colour. */
+@utility paper-fibre {
+  background-image: url("/textures/paper-fibre.png");
+  background-size: 256px 256px;
+}
+
+/* Rubber-stamp ink: ragged edges and speckles (public/marks/stamp-mask.svg), stretched over the stamp. */
+@utility stamp-ink {
+  mask-image: url("/marks/stamp-mask.svg");
+  mask-size: 100% 100%;
+}
+
+/*
+ * Ticket stub: a perforated left edge (half-circle bites every 12px) and one
+ * punched hole. Both are mask cut-outs, so the desk shows through; the shadow
+ * comes from a drop-shadow filter on the parent.
+ */
+@utility ticket-cut {
+  mask-image: radial-gradient(circle at 0 50%, #0000 3.5px, #000 4px), radial-gradient(circle at 30px 50%, #0000 6px, #000 6.5px);
+  mask-size: 100% 12px, 100% 100%;
+  mask-repeat: repeat-y, no-repeat;
+  mask-composite: intersect;
+}
+
+/* Home: the last section's hairline meets the footer, so no gap above it. */
+#content:has([data-home]) + footer {
+  margin-top: 0;
+}
+
+@theme inline {
+  --font-sans: var(--font-switzer), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-display-serif), ui-serif, Georgia, serif;
+  --font-hand: var(--font-reenie), "Bradley Hand", cursive;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-display: var(--font-archivo), var(--font-switzer), sans-serif;
+}
+
+/* Type roles */
+@utility type-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 62%;
+  font-variation-settings: "wdth" 62;
+  text-transform: uppercase;
+  line-height: 0.84;
+  letter-spacing: -0.01em;
+}
+/* Page headings: 36px on phones, 56px from tablet up. */
+@utility type-section {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  font-size: 36px;
+  text-wrap: balance;
+  @media (width >= 48rem) {
+    font-size: 56px;
+  }
+}
+/*
+ * Footer wordmark, set on two lines, each fitted to the container on its own.
+ * --wm-measure is the line's measured width in em in the display face
+ * ("BEYOND THE" 4.375em, "RUMOUR MILL" 4.954em, rounded up), so
+ * container width / measure makes that line span the container edge to edge
+ * at every width (needs an inline-size container on a parent). Both lines are
+ * always larger than the page headings.
+ */
+@utility type-wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 62%;
+  font-variation-settings: "wdth" 62;
+  text-transform: uppercase;
+  line-height: 0.84;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  font-size: calc(100cqi / var(--wm-measure, 4.98));
+}
+@utility type-title {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  @media (width >= 48rem) {
+    font-size: 22px;
+  }
+}
+@utility type-body {
+  font-size: 16px;
+  line-height: 1.55;
+  @media (width >= 48rem) {
+    font-size: 17px;
+  }
+}
+@utility type-small {
+  font-size: 14px;
+  line-height: 1.45;
+}
+/* Meta labels and stamps: small mono caps. */
+@utility type-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+@utility type-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Expands a small control's hit area to 44px without changing its look. */
+@utility hit-44 {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 16px;
+  @media (width >= 48rem) {
+    padding-inline: 24px;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    background: var(--color-ground);
+    transition: background-color 0.2s;
+    scrollbar-color: color-mix(in oklab, var(--color-ink) 22%, var(--color-ground)) var(--color-ground);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: clip; /* full-bleed strips (w-screen) never cause a sideways scrollbar */
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 24px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    caret-color: var(--color-accent);
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-ground);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--color-ink) 22%, var(--color-ground));
+    border: 2px solid var(--color-ground);
+    border-radius: 999px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-ink);
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  /* Pages not yet designed still get legible controls in either theme. */
+  :where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    background: var(--color-panel);
+    padding: 6px 10px;
+  }
+  :where(button) {
+    cursor: pointer;
+  }
+  :where(button:disabled) {
+    cursor: not-allowed;
+  }
+
+}
+
+/* Keep in-page jumps below the fixed nav, without animated scrolling. */
+html { scroll-behavior: auto; scroll-padding-top: 112px; }
